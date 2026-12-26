@@ -1,115 +1,88 @@
-# New Zealand Port | Maritime Trade Control Tower
+# NZ Port Container Handling Dashboard (Power BI, FIGS data)
 
-![Power BI](https://img.shields.io/badge/Platform-Power%20BI-orange?style=for-the-badge&logo=powerbi)
-![DAX](https://img.shields.io/badge/Language-DAX-blue?style=for-the-badge)
-![Tabular Editor](https://img.shields.io/badge/Tool-Tabular%20Editor-green?style=for-the-badge)
-![Data Architecture](https://img.shields.io/badge/Architecture-Star%20Schema-purple?style=for-the-badge)
+A single-page Power BI dashboard over Ministry of Transport **FIGS** (Freight
+Information Gathering System) **quarterly** port container-handling data for
+six NZ ports. This is historical quarterly reporting - not real-time
+operations software, and not an enterprise system.
 
-An enterprise-grade, dark-themed executive control tower built in Power BI to analyze container throughput, wharfside productivity, and year-over-year operational growth across New Zealand ports using Ministry of Transport FIGS data.
+> **How this was built:** with AI assistance (Gemini), then audited line by line against the code and data. Claims below describe what the current code actually does, including its limitations.
 
----
+## Data
 
-## 📊 Executive Summary
+- Source: Ministry of Transport FIGS port container handling series, exported
+  to `FIGS port container handling.csv`. The extract date and source URL were
+  not recorded in the repo - a documentation gap to fix on the next refresh.
+- **421 rows**, 6 ports (Auckland, Tauranga, Napier, Lyttelton, Wellington,
+  Otago), **71 quarters, 2009 Q1 to 2026 Q3**. Auckland has 66 rows (five
+  quarters missing); the other ports have 71 each. 3 rows have all measures
+  blank. The unnamed spreadsheet index column has been removed from the CSV.
+- Measures: `Containers` (quarterly throughput), `Crane Rate` (lifts per crane
+  per working hour), `Ship Rate` (containers per hour a ship is at berth;
+  higher than crane rate because several cranes work one ship), and
+  `Vessel Rate` (in the source data but not used in the report).
 
-The **New Zealand Port & Maritime Trade Control Tower** provides stakeholders and supply chain leaders with real-time visibility into national container movements, operational bottlenecks, and port efficiency. 
+## Model and measures
 
-* **Theme:** High-contrast Dark Executive Mode (`#121212`) designed for executive operations rooms and portfolio showcases.
-* **Core Visuals:** Multi-metric pivot matrix with isolated column-specific conditional formatting, historical quarterly trend line charts, regional island splitters, pie-chart throughput distribution, and real-time health status alert tooltips.
+Star schema as built in the PBIX: `Fact_Port_Operations` at port-quarter
+grain, `Dim_Port` (with North/South Island attribute, single-direction
+filtering) and a generated continuous `Dim_Date` calendar. Quarter text such
+as `2026 Q3` was parsed to a quarter-start date in Power Query to join the
+date dimension. The Power Query (M) code and exact DAX inside the PBIX are
+not committed as text in this repo; `docs/corrected-measures.dax` is the
+paste-in correction file and should become the source of truth.
 
----
+A Tabular Editor **calculation group** ("Time Intelligence") evaluates any
+base measure as Current / SPLY (same period last year) / YoY % / YTD via
+`SELECTEDMEASURE()`, avoiding 3 measures x 4 time views = 12 measures.
+Island bookmark buttons (Reset / North Island / South Island) and tooltip
+pages (port health status, average ship rate by port) are included.
 
-## 📊 Dashboard Preview
+## Known flaws - read before quoting numbers
 
-### 1. Main Dashboard Overview
-![Main Dashboard Overview](/screenshots/Main_Dashboard.png)
+1. **"Current" currently means all of history.** With no date filter
+   selected, Current Total Containers for Tauranga is 11,389,297 (sum
+   2009-2026), SPLY is that cumulative sum shifted one year, and "YoY %"
+   (about 7% for Tauranga; network card 4.80%) is cumulative-history growth,
+   not year-on-year growth of a defined period. Fix in Power BI Desktop: set
+   a default date filter (latest quarter or rolling 4 quarters). The PBIX
+   binary has not been edited.
+2. **YoY % formatting bug:** Total Containers YoY shows 0.07/0.06/0.10 instead
+   of 7%/6%/10% in the matrix; the calculation group's dynamic format string
+   is not applying to that measure. Corrected format string in
+   `docs/corrected-measures.dax`.
+3. **Crane/ship rates are unweighted averages** of quarterly rates: a quiet
+   quarter counts the same as a peak quarter. Weighted versions
+   (containers / implied crane-hours) are in `docs/corrected-measures.dax`.
+4. **Port Health Status thresholds (crane rate < 25 bottleneck, < 30
+   moderate) are illustrative cut-offs chosen from the data spread**, not
+   FIGS or port-industry standards.
+5. The trend line chart is titled "Quarterly Container Throughput by Port"
+   but plots a single annual series; the tooltip ship-rate values do not
+   reconcile with the matrix values; three centre panels are unfinished
+   layout leftovers; one tooltip card truncates its text; matrix numbers use
+   Indian digit grouping (locale) instead of en-NZ. All are Desktop fixes,
+   listed in `docs/corrected-measures.dax`.
 
-### 2. Operational Tooltips & Health Status Alerts
-![Operational Tooltips & Health Status Alerts](/screenshots/Tooltip%201.png)
+## Supported insight
 
+Throughput is concentrated: over the full history Tauranga handles 37.22%
+and Auckland 28.11% of containers (about 65% combined; all-history total
+30.60M). Earlier README claims about seasonal crane-rate alerts and South
+Island volatility were not supported by any analysis in the repo and have
+been removed.
 
-![Operational Tooltips & Health Status Alerts](/screenshots/Tooltip%202.png)
-
-
-
----
-
-## 🏛️ Data Architecture & Modeling
-
-This project adheres to strict dimensional modeling principles using a clean **Star Schema**:
-
-* **Fact Table (`Fact_Port_Operations`):** Contains granular operational events, container counts, crane rates, and ship rates.
-* **Dimension Table (`Dim_Port`):** Contains port master data with North Island vs. South Island regional attribute hierarchies ($1 : *$ relationship with single-direction filtering).
-* **Calendar Table (`Dim_Date`):** A continuous, unbroken date dimension generated via Power Query M-code to ensure seamless time intelligence evaluation without interval gaps.
-
----
-
-## ⚡ Advanced Engineering Highlights
-
-### 1. Tabular Editor Calculation Groups (Time Intelligence)
-To avoid model bloat and prevent redundant measure creation, a centralized **Time Intelligence Calculation Group** was implemented using Tabular Editor. This dynamically evaluates any base measure across four dimensions using `SELECTEDMEASURE()`:
-* **Current** (`SELECTEDMEASURE()`)
-* **YTD** (`TOTALYTD(...)`)
-* **SPLY** (`SAMEPERIODLASTYEAR(...)`)
-* **YoY Growth %** (`DIVIDE(Current - Prev, Prev)`)
-
-Dynamic format string expressions were injected directly into Tabular Editor to enforce clean percentage rendering:
-```dax
-"0.0%;-0.0%;0.0%"
-```
-
-### 2. Isolated Rules-Based Conditional Formatting
-Conditional formatting was isolated exclusively to the **YoY %** column inside the matrix visual using dynamic rules mapping positive growth to soft green (`#2ECC71`) and negative growth to soft red (`#FF4D4D`), keeping the rest of the matrix clean and readable.
-
-### 3. Operational Health Status Alerts
-A DAX-driven alert engine tracks hourly crane productivity thresholds in real-time, feeding visual indicator cards and tooltips:
-```dax
-Port Health Status = 
-VAR CurrentCraneRate = [Avg Crane Rate]
-RETURN
-SWITCH(
-    TRUE(),
-    ISBLANK(CurrentCraneRate), "No Data",
-    CurrentCraneRate < 25, "⚠️ Bottleneck Detected",
-    CurrentCraneRate < 30, "🟡 Moderate Flow",
-    "🟢 Optimal Operations"
-)
-```
-
----
-
-## 📈 Core Measures & DAX Snippets
-
-| Measure Name | DAX Formula / Logic | Description |
-| :--- | :--- | :--- |
-| **Total Containers** | `SUM('Fact_Port_Operations'[Containers])` | Total container volume handled. |
-| **Avg Crane Rate** | `AVERAGE('Fact_Port_Operations'[Crane Rate])` | Hourly container lifts per crane (productivity KPI). |
-| **Avg Ship Rate** | `AVERAGE('Fact_Port_Operations'[Ship Rate])` | Total wharfside container throughput per hour. |
-| **Network YoY Growth %** | `DIVIDE([Total Network Containers] - CALCULATE([Total Network Containers], SAMEPERIODLASTYEAR('Date'[Date])), CALCULATE([Total Network Containers], SAMEPERIODLASTYEAR('Date'[Date])))` | National year-over-year volume trajectory. |
-
----
-
-## 🚀 Key Business Insights
-
-1. **Volume Concentration:** Throughput is heavily concentrated in major hub ports like **Tauranga** and **Auckland**, handling the vast majority of national container traffic.
-2. **Productivity Variance:** Crane rates fluctuate seasonally during peak shipping periods, directly triggering operational bottleneck alerts in secondary regional ports.
-3. **Regional Resilience:** South Island ports demonstrate stable baseline throughput with lower quarter-over-quarter volatility compared to North Island import hubs.
-
----
-
-## 📂 Repository Structure
+## Repository structure
 
 ```text
-📦 NEW ZEALAND PORT & MARITIME TRADE  EXECUTIVE CONTROL TOWER
- ┣ 📂 FIGS port container handling.csv     # Cleaned source CSVs
- ┣ 📂 Port Operations                      # .pbix source file
- ┣ 📂 screenshots                          # High-resolution snapshots
- ┗ 📜 README.md                            # Project documentation
+FIGS port container handling.csv
+Port Operations.pbix
+docs/corrected-measures.dax
+screenshots/
+README.md
 ```
 
----
+## Author
 
-## 👤 Author
-* **Satnam Singh** — *Data Analyst & Business Intelligence Developer*
-* Master of Arts (Economics) Candidate — Massey University
-* **GitHub:** [@Satnam-Singh-Analyst](https://github.com/Satnam-Singh-Analyst)
-* **LinkedIn:** [Satnam Singh](https://linkedin.com/in/satnam-singh-3b124a230)
+Satnam Singh - economist and data analyst. Incoming Master of Arts in
+Economics candidate, Massey University (Auckland/Albany), starting February
+2027. GitHub: [@Satnam-Singh-Analyst](https://github.com/Satnam-Singh-Analyst)

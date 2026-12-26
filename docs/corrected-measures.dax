@@ -1,0 +1,100 @@
+// ============================================================================
+// NZ Port dashboard - corrected DAX + Power BI Desktop fix list
+// IMPORTANT: "Port Operations.pbix" has NOT been edited (PBIX binaries can
+// only be changed in Power BI Desktop / Tabular Editor). Apply the following
+// there; do not present the current screenshots as fixed.
+//
+// DESKTOP FIX LIST
+// 1. Default date filter (latest quarter or rolling 4 quarters) so Current /
+//    SPLY / YoY % describe a defined period. Today, unfiltered, "Current" is
+//    all history (Tauranga 11,389,297 containers, 2009-2026) and "YoY" is
+//    cumulative-history growth, not period YoY.
+// 2. YoY % format: Total Containers YoY shows 0.07 instead of 7%. Apply the
+//    calculation-group dynamic format string below to every measure, or set
+//    the YoY calculation item format in Tabular Editor.
+// 3. Replace Avg Crane/Ship Rate with the weighted measures below.
+// 4. Retitle or rebuild the trend chart (currently a single annual line
+//    titled "Quarterly Container Throughput by Port").
+// 5. Reconcile tooltip vs matrix ship-rate values (e.g. Tauranga 70.15 vs
+//    73.02; Auckland 51.15 vs 64.86) - same measure, same filter context.
+// 6. Remove/finish the three empty centre panels; fix truncated tooltip text.
+// 7. Set number locale to en-NZ (11,389,297, not 1,13,89,297).
+// 8. Verify the date table name in the model: README previously referenced
+//    both Dim_Date and 'Date'[Date]. Use the real name consistently below.
+// 9. Commit Power Query (M) code, a data dictionary, FIGS source URL and
+//    extract date; document Auckland's 5 missing quarters and 3 blank rows.
+// ============================================================================
+
+Total Containers =
+SUM ( Fact_Port_Operations[Containers] )
+
+// Was used in cards/YoY but never defined in the README. It respects filters
+// (cross-filtered to Tauranga it shows 11.39M), so it is the same SUM.
+Total Network Containers =
+SUM ( Fact_Port_Operations[Containers] )
+
+// WEIGHTED crane rate: containers / implied crane-hours, where
+// crane-hours per quarter ~= Containers / Crane Rate. Replaces the
+// unweighted AVERAGE of quarterly rates.
+Avg Crane Rate (weighted) =
+DIVIDE (
+    SUM ( Fact_Port_Operations[Containers] ),
+    SUMX (
+        FILTER (
+            Fact_Port_Operations,
+            NOT ISBLANK ( Fact_Port_Operations[Crane Rate] )
+                && Fact_Port_Operations[Crane Rate] > 0
+                && NOT ISBLANK ( Fact_Port_Operations[Containers] )
+        ),
+        DIVIDE ( Fact_Port_Operations[Containers], Fact_Port_Operations[Crane Rate] )
+    )
+)
+
+Avg Ship Rate (weighted) =
+DIVIDE (
+    SUM ( Fact_Port_Operations[Containers] ),
+    SUMX (
+        FILTER (
+            Fact_Port_Operations,
+            NOT ISBLANK ( Fact_Port_Operations[Ship Rate] )
+                && Fact_Port_Operations[Ship Rate] > 0
+                && NOT ISBLANK ( Fact_Port_Operations[Containers] )
+        ),
+        DIVIDE ( Fact_Port_Operations[Containers], Fact_Port_Operations[Ship Rate] )
+    )
+)
+
+// Only meaningful once a default period filter is set (fix 1 above).
+// Replace Dim_Date[Date] with the model's actual date table/column.
+Network YoY Growth % =
+VAR CurrentValue = [Total Network Containers]
+VAR SPLYValue =
+    CALCULATE (
+        [Total Network Containers],
+        SAMEPERIODLASTYEAR ( Dim_Date[Date] )
+    )
+RETURN
+    DIVIDE ( CurrentValue - SPLYValue, SPLYValue )
+
+// Illustrative thresholds only (25/30 chosen from the data spread; not an
+// industry standard). Apply to a defined period, not an all-history average.
+Port Health Status =
+VAR CurrentCraneRate = [Avg Crane Rate (weighted)]
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( CurrentCraneRate ), "No Data",
+        CurrentCraneRate < 25, "Bottleneck Detected",
+        CurrentCraneRate < 30, "Moderate Flow",
+        "Optimal Operations"
+    )
+
+// Calculation group "Time Intelligence" items (Tabular Editor):
+//   Current : SELECTEDMEASURE()
+//   SPLY    : CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( Dim_Date[Date] ) )
+//   YTD     : CALCULATE ( SELECTEDMEASURE (), TOTALYTD ( SELECTEDMEASURE (), Dim_Date[Date] ) )
+//   YoY %   : DIVIDE ( SELECTEDMEASURE () - CALCULATE ( SELECTEDMEASURE (),
+//                 SAMEPERIODLASTYEAR ( Dim_Date[Date] ) ),
+//               CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( Dim_Date[Date] ) ) )
+// Dynamic format string for the YoY % item (apply to ALL measures):
+//   "0.0%;-0.0%;0.0%"
