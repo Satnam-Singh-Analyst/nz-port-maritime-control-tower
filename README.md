@@ -9,17 +9,25 @@ across six New Zealand ports, built on Ministry of Transport FIGS data.
 > The `.pbix` and screenshots at the repo root are the pre-fix versions until
 > regenerated in Power BI Desktop (see "How to run").
 
+## Question
 
-## Main Dashboard
+Which NZ ports carry the container trade, is the network growing, and
+where is crane productivity a bottleneck?
 
-![Main Dashboard](/screenshots/Main_Dashboard.png)
+## Answer
 
+Trade is concentrated: in the latest four quarters where all six ports
+report (2024 Q3–2025 Q2), the network handled **1,915,116 containers**,
+up **4.1%** year-on-year, and Tauranga alone moved **746,628 (39%)** with
+a container-weighted crane rate of **29.33** and ship rate of **67.37**.
+Tauranga + Auckland together account for roughly **65%** of historical
+throughput. Weighted rates matter: simple averages of quarterly rates
+overstate productivity at ports whose small quarters were fast.
 
-## Tooltips Preview
-![Tooltip 1](/screenshots/Tooltip%201.png)
-
-![Tooltip 2](/screenshots/Tooltip%202.png)
-
+**So what:** network capacity risk is concentrated in two ports, and
+growth comparisons must use a period where Auckland actually reports —
+defaulting to the latest quarters silently drops Auckland (no data after
+2025 Q2 in this extract) and fabricates a double-digit decline.
 
 ## Data
 
@@ -35,6 +43,18 @@ Star schema: `Fact_Port_Operations` (containers, crane rate, ship rate,
 vessel rate) with `Dim_Port` (port, island) and `Dim_Date` (marked date table).
 A calculation group, **Time Intelligence**, provides Current / SPLY / YTD /
 YoY % views of every measure from one definition.
+
+## Dashboard Preview
+
+Main Dashboard
+
+![main dashboard](/screenshots/Main_Dashboard.png)
+
+
+Tooltips
+
+![tooltip1](/screenshots/Tooltip%201.png)
+![tooltip2](/screenshots/Tooltip%202.png)
 
 Key measures:
 
