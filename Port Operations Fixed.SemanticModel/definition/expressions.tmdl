@@ -1,0 +1,4 @@
+/// Full Windows path to the CSV supplied in this zip. Edit in Transform data > Manage parameters.
+expression CsvPath = "C:\Users\singh\Downloads\FIGS port container handling.csv" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: e516c60e-7c2e-46ff-b355-aa2a9cc77e60
+	annotation PBI_ResultType = Text

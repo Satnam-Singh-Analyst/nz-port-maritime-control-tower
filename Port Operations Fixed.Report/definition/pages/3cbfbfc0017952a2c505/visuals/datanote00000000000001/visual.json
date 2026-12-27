@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "datanote00000000000001",
+  "position": {
+    "x": 1288,
+    "y": 466,
+    "z": 8502,
+    "height": 110,
+    "width": 632,
+    "tabOrder": 14
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Default period = 2024 Q3\u20132025 Q2, the latest 4 quarters with all 6 ports present. Auckland has no data after 2025 Q2 in this extract, so later windows exclude Auckland. Line chart shows full history and ignores the period slicer.",
+                    "textStyle": {
+                      "fontSize": "14pt",
+                      "color": "#cccccc"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -1,0 +1,7 @@
+relationship 01e82ce9-e362-48fa-b9f3-28ad64902a61
+	fromColumn: Fact_Port_Operations.Port
+	toColumn: Dim_Port.Port
+
+relationship a93d140a-cdad-40a9-bc32-e869b99235b3
+	fromColumn: Fact_Port_Operations.Date
+	toColumn: Dim_Date.Date

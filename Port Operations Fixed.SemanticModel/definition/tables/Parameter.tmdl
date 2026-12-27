@@ -1,0 +1,35 @@
+table Parameter
+	lineageTag: 0ac15571-4011-42ae-aaf0-7e2643b04882
+	column Parameter
+		dataType: string
+		lineageTag: 50469d08-3031-4433-804a-c397bd368a3b
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Parameter Order'
+		relatedColumnDetails
+			groupByColumn: 'Parameter Fields'
+	column 'Parameter Fields'
+		dataType: string
+		isHidden
+		lineageTag: e0a7c30b-e06a-4b16-803d-e412c6d9477e
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Parameter Order'
+		extendedProperty ParameterMetadata =
+			{"version":3,"kind":2}
+	column 'Parameter Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c590e844-7e88-495a-8fe3-e3633583b398
+		summarizeBy: sum
+		sourceColumn: [Value3]
+	partition Parameter = calculated
+		mode: import
+		source =
+			{
+				("Total Containers", NAMEOF ( 'Fact_Port_Operations'[Total Containers] ), 0),
+				("Avg Crane Rate", NAMEOF ( 'Fact_Port_Operations'[Avg Crane Rate] ), 1),
+				("Avg Ship Rate", NAMEOF ( 'Fact_Port_Operations'[Avg Ship Rate] ), 2)
+			}
+	annotation PBI_Id = a87a46cfb84c49b7a140047cc598befa

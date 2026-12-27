@@ -1,0 +1,75 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "3cbfbfc0017952a2c505",
+  "displayName": "NEW ZEALAND PORT & MARITIME TRADE | EXECUTIVE CONTROL TOWER",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "pageBinding": {
+    "name": "c71cecc409098c092cc3",
+    "type": "Default",
+    "parameters": []
+  },
+  "objects": {
+    "outspacePane": [
+      {
+        "properties": {
+          "titleSize": {
+            "expr": {
+              "Literal": {
+                "Value": "15L"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "94f1feb4e071755a37a8",
+      "target": "09548518c877a54e1158",
+      "type": "DataFilter"
+    },
+    {
+      "source": "ffd77acf3564c028b1ad",
+      "target": "09548518c877a54e1158",
+      "type": "DataFilter"
+    },
+    {
+      "source": "ffd77acf3564c028b1ad",
+      "target": "3749dac2c7c7bc84e28a",
+      "type": "DataFilter"
+    },
+    {
+      "source": "ffd77acf3564c028b1ad",
+      "target": "bd4af301904a2cc4722b",
+      "type": "DataFilter"
+    },
+    {
+      "source": "ffd77acf3564c028b1ad",
+      "target": "94f1feb4e071755a37a8",
+      "type": "DataFilter"
+    },
+    {
+      "source": "ffd77acf3564c028b1ad",
+      "target": "87b30731b6e6d704a2a2",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ffd77acf3564c028b1ad",
+      "target": "053cb592157ccbe02a0a",
+      "type": "DataFilter"
+    },
+    {
+      "source": "053cb592157ccbe02a0a",
+      "target": "87b30731b6e6d704a2a2",
+      "type": "DataFilter"
+    },
+    {
+      "source": "periodslicer0000000001",
+      "target": "ffd77acf3564c028b1ad",
+      "type": "NoFilter"
+    }
+  ]
+}

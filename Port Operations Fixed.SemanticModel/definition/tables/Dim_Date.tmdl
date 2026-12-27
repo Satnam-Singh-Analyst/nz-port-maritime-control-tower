@@ -1,0 +1,77 @@
+/// Proper marked date table (daily grain). Fact dates are quarter-start dates.
+table Dim_Date
+	lineageTag: 1ae768b3-2ac6-4e7a-b094-0237cdb7ec45
+	dataCategory: Time
+	column Date
+		dataType: dateTime
+		lineageTag: f2039e72-377c-4fae-9df6-a85ed631223d
+		summarizeBy: none
+		sourceColumn: [Date]
+		isKey
+		formatString: yyyy-mm-dd
+	column Year
+		dataType: int64
+		lineageTag: 74a79a13-17f9-4b9b-9377-8e1dd615f9a0
+		summarizeBy: none
+		sourceColumn: [Year]
+		formatString: 0
+	column QuarterNo
+		dataType: int64
+		lineageTag: c093183f-520c-476d-9f1f-bb61165c0430
+		summarizeBy: none
+		sourceColumn: [QuarterNo]
+		isHidden
+		formatString: 0
+	column Quarter
+		dataType: string
+		lineageTag: 09dee8e1-8615-4a18-83cb-e25109c9f23a
+		summarizeBy: none
+		sourceColumn: [Quarter]
+	column YearQuarter
+		dataType: string
+		lineageTag: a5a1a048-63ee-400b-8b79-1b17bf68c80d
+		summarizeBy: none
+		sourceColumn: [YearQuarter]
+		sortByColumn: YearQuarterSort
+	column YearQuarterSort
+		dataType: int64
+		lineageTag: a1ec7125-30a7-480a-a81d-8514a9946291
+		summarizeBy: none
+		sourceColumn: [YearQuarterSort]
+		isHidden
+		formatString: 0
+	column MonthNo
+		dataType: int64
+		lineageTag: 26a5c484-185b-4d3b-9c96-989a1df2ac18
+		summarizeBy: none
+		sourceColumn: [MonthNo]
+		isHidden
+		formatString: 0
+	column Month
+		dataType: string
+		lineageTag: aa73dff5-189b-4098-ab98-64907ba6812b
+		summarizeBy: none
+		sourceColumn: [Month]
+		sortByColumn: MonthNo
+	hierarchy 'Date Hierarchy'
+		lineageTag: 83a464ad-f64e-4f8d-9d00-94f9905c5aa1
+		level Year
+			column: Year
+		level Quarter
+			column: Quarter
+		level Month
+			column: Month
+	partition Dim_Date = calculated
+		mode: import
+		source =
+			ADDCOLUMNS (
+				CALENDAR ( DATE ( 2009, 1, 1 ), DATE ( 2026, 12, 31 ) ),
+				"Year", YEAR ( [Date] ),
+				"QuarterNo", INT ( ( MONTH ( [Date] ) + 2 ) / 3 ),
+				"Quarter", "Q" & INT ( ( MONTH ( [Date] ) + 2 ) / 3 ),
+				"YearQuarter", YEAR ( [Date] ) & " Q" & INT ( ( MONTH ( [Date] ) + 2 ) / 3 ),
+				"YearQuarterSort", YEAR ( [Date] ) * 10 + INT ( ( MONTH ( [Date] ) + 2 ) / 3 ),
+				"MonthNo", MONTH ( [Date] ),
+				"Month", FORMAT ( [Date], "MMMM" )
+			)
+	annotation PBI_ResultType = Table

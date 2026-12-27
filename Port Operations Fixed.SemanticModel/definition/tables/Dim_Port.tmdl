@@ -1,0 +1,23 @@
+table Dim_Port
+	lineageTag: d1099c30-d740-49cc-8f08-03e617f13ff5
+	column Port
+		dataType: string
+		lineageTag: 3eb90120-7bf0-42a5-b42c-eec54ad38ce7
+		summarizeBy: none
+		sourceColumn: Port
+	column Island
+		dataType: string
+		lineageTag: 65987bc8-7c7b-47d8-a636-edbc74794868
+		summarizeBy: none
+		sourceColumn: Island
+	partition Dim_Port = m
+		mode: import
+		source =
+			let
+				Source = #table(
+					type table [Port = text, Island = text],
+					{ {"Auckland", "North Island"}, {"Lyttelton", "South Island"}, {"Napier", "North Island"}, {"Otago", "South Island"}, {"Tauranga", "North Island"}, {"Wellington", "North Island"} }
+				)
+			in
+				Source
+	annotation PBI_ResultType = Table

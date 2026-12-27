@@ -1,0 +1,122 @@
+table Fact_Port_Operations
+	lineageTag: d0b7e6cb-6b58-4faa-8fcb-9b5972c3bd38
+	/// Containers in the selected period.
+	measure 'Total Containers' =
+			SUM ( Fact_Port_Operations[Containers] )
+		formatString: #,##0
+		lineageTag: 346d27c9-5bd8-4423-be0f-6bfd99863d9b
+	/// Container-weighted crane rate (containers per implied crane-hour). Replaces unweighted AVERAGE.
+	measure 'Avg Crane Rate' =
+			DIVIDE (
+			    SUM ( Fact_Port_Operations[Containers] ),
+			    SUMX (
+			        FILTER (
+			            Fact_Port_Operations,
+			            NOT ISBLANK ( Fact_Port_Operations[Crane Rate] )
+			                && Fact_Port_Operations[Crane Rate] > 0
+			                && NOT ISBLANK ( Fact_Port_Operations[Containers] )
+			        ),
+			        DIVIDE ( Fact_Port_Operations[Containers], Fact_Port_Operations[Crane Rate] )
+			    )
+			)
+		formatString: 0.00
+		lineageTag: f5e32804-64f5-43e8-af5d-cce6a3a74e73
+	/// Container-weighted ship rate. Replaces unweighted AVERAGE.
+	measure 'Avg Ship Rate' =
+			DIVIDE (
+			    SUM ( Fact_Port_Operations[Containers] ),
+			    SUMX (
+			        FILTER (
+			            Fact_Port_Operations,
+			            NOT ISBLANK ( Fact_Port_Operations[Ship Rate] )
+			                && Fact_Port_Operations[Ship Rate] > 0
+			                && NOT ISBLANK ( Fact_Port_Operations[Containers] )
+			        ),
+			        DIVIDE ( Fact_Port_Operations[Containers], Fact_Port_Operations[Ship Rate] )
+			    )
+			)
+		formatString: 0.00
+		lineageTag: 2dc30a34-6086-4a48-904d-6568674ffb21
+	measure 'Port Efficiency Index' =
+			DIVIDE ( [Avg Ship Rate], [Avg Crane Rate] )
+		formatString: 0.00
+		lineageTag: 3671d2a7-7457-439c-8cbd-db99998c7fd3
+	measure 'Total Network Containers' =
+			SUM ( Fact_Port_Operations[Containers] )
+		formatString: #,##0
+		lineageTag: cf0907e0-ca0d-458d-b3f6-90d1e6287ad8
+	/// Selected period vs same period last year. Needs a period filter/slicer selection.
+	measure 'Network YoY Growth %' =
+			VAR CurrentVal = [Total Network Containers]
+			VAR PrevYearVal =
+			    CALCULATE (
+			        [Total Network Containers],
+			        SAMEPERIODLASTYEAR ( Dim_Date[Date] )
+			    )
+			RETURN
+			    DIVIDE ( CurrentVal - PrevYearVal, PrevYearVal )
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 2a04236d-f650-4af6-92a1-db303c81fb28
+	/// Illustrative 25/30 thresholds on weighted crane rate; not an industry standard.
+	measure 'Port Health Status' =
+			VAR CurrentCraneRate = [Avg Crane Rate]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( CurrentCraneRate ), "No Data",
+			        CurrentCraneRate < 25, "Bottleneck Detected",
+			        CurrentCraneRate < 30, "Moderate Flow",
+			        "Optimal Operations"
+			    )
+		lineageTag: 88d8bf3a-e53a-41ee-9923-05357130a37e
+	column Port
+		dataType: string
+		lineageTag: a7967fcd-9161-44af-9f23-4ea90aaf5f9e
+		summarizeBy: none
+		sourceColumn: Port
+	column 'Vessel Rate'
+		dataType: double
+		lineageTag: 4fe1ef44-a6a0-4865-9cf4-431a2fe1b3ea
+		summarizeBy: none
+		sourceColumn: Vessel Rate
+		formatString: 0.00
+	column 'Crane Rate'
+		dataType: double
+		lineageTag: 00aad477-9d25-4e9b-a4f5-bc4a99e0391c
+		summarizeBy: none
+		sourceColumn: Crane Rate
+		formatString: 0.00
+	column 'Ship Rate'
+		dataType: double
+		lineageTag: f6812e9f-2e3b-4fd5-88c3-96c8a4a9f623
+		summarizeBy: none
+		sourceColumn: Ship Rate
+		formatString: 0.00
+	column Containers
+		dataType: int64
+		lineageTag: bd0c4de8-b7c7-4d2b-8789-cd989aa52057
+		summarizeBy: none
+		sourceColumn: Containers
+		formatString: #,##0
+	column Quarter
+		dataType: string
+		lineageTag: aac93dc3-9b06-4029-869d-920292b5dcc0
+		summarizeBy: none
+		sourceColumn: Quarter
+	column Date
+		dataType: dateTime
+		lineageTag: 7fa0a16f-567a-4853-b5bb-b1a210cafb49
+		summarizeBy: none
+		sourceColumn: Date
+		formatString: yyyy-mm-dd
+	partition Fact_Port_Operations = m
+		mode: import
+		source =
+			let
+				Source = Csv.Document(File.Contents(CsvPath), [Delimiter=",", Columns=6, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				Typed = Table.TransformColumnTypes(Headers, {{"Port", type text}, {"Quarter", type text}, {"Vessel Rate", type number}, {"Crane Rate", type number}, {"Ship Rate", type number}, {"Containers", Int64.Type}}),
+				WithDate = Table.AddColumn(Typed, "Date", each #date(Number.FromText(Text.BeforeDelimiter([Quarter], " ")), (Number.FromText(Text.AfterDelimiter([Quarter], "Q")) - 1) * 3 + 1, 1), type date)
+			in
+				WithDate
+	annotation PBI_ResultType = Table

@@ -1,0 +1,37 @@
+table 'Time Intelligence'
+	lineageTag: 36c16ffe-a8cd-4a39-b9ab-7371e55b235b
+	calculationGroup
+		precedence: 10
+		calculationItem Current = SELECTEDMEASURE ()
+			ordinal: 0
+			formatStringDefinition = SELECTEDMEASUREFORMATSTRING ()
+		calculationItem SPLY =
+				CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( Dim_Date[Date] ) )
+			ordinal: 1
+			formatStringDefinition = SELECTEDMEASUREFORMATSTRING ()
+		calculationItem YTD =
+				CALCULATE ( SELECTEDMEASURE (), DATESYTD ( Dim_Date[Date] ) )
+			ordinal: 2
+			formatStringDefinition = SELECTEDMEASUREFORMATSTRING ()
+		calculationItem 'YOY %' =
+				VAR CurrentVal = SELECTEDMEASURE ()
+				VAR PrevYearVal =
+					CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( Dim_Date[Date] ) )
+				RETURN
+					DIVIDE ( CurrentVal - PrevYearVal, PrevYearVal )
+			ordinal: 3
+			formatStringDefinition = "0.0%;-0.0%;0.0%"
+	column 'Time Metric'
+		dataType: string
+		lineageTag: 2dd116a5-d599-477f-beb0-1bcbaa22b6bd
+		summarizeBy: none
+		sourceColumn: Name
+		sortByColumn: Ordinal
+	column Ordinal
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: dc2cbd54-d085-4251-8113-8580a550dd49
+		summarizeBy: sum
+		sourceColumn: Ordinal
+	partition 'Time Intelligence' = calculationGroup
